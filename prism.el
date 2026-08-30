@@ -704,13 +704,18 @@ appropriately, e.g. to `python-indent-offset' for `python-mode'."
                 end (min limit
                          (save-excursion
                            (or (when (and prism-comments (comment-p))
-                                 (setf found-comment-p t)
                                  (when comment-or-string-start
                                    (goto-char comment-or-string-start))
-                                 ;; We must only skip one comment, because before there is
-                                 ;; non-comment, non-whitespace text, the indent depth might change.
-                                 (forward-comment 1)
-                                 (point))
+                                 ;; `comment-p' checks two positions past point, which could find a
+                                 ;; comment-start immediately after a non-comment character (e.g.
+                                 ;; `():# comment'), so only advance if `forward-comment' actually moves.
+                                 ;; We must only skip one comment, because before there is non-comment,
+                                 ;; non-whitespace text, the indent depth might change.
+                                 (let ((pre (point)))
+                                   (forward-comment 1)
+                                   (when (> (point) pre)
+                                     (setf found-comment-p t)
+                                     (point))))
                                (when (looking-at-p (rx (syntax close-parenthesis)))
                                  ;; I'd like to just use `scan-lists', but I can't find a way around this initial check.
                                  ;; The code (scan-lists start 1 1), when called just inside a list, scans past the end
